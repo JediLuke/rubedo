@@ -14,24 +14,55 @@ defmodule Rubedo.Core.Editor do
   list positions. `:new` as the last step means "one past the end of the
   list". `as` says how the value is edited: `:json`, or as plain text on one
   line (`:text`), or as plain text on many (`:code`).
+
+  A kind whose config holds a program (`language/0`) opens onto the program:
+  `code` is its language and its source, and `problem` is what the kind says
+  is wrong with it, if anything is.
+
+      %{title: "elixir", sections: [...], plots: [],
+        code: %{language: "elixir", source: "def handle(...", at: ["source"]},
+        problem: "line 2: syntax error before: end"}
   """
 
   alias Rubedo.Core.Kind
 
   @type row :: %{label: binary, at: [term], value: term, as: :json | :text | :code}
-  @type t :: %{title: binary, sections: [%{heading: binary, rows: [row]}], plots: [map]}
+  @type code :: %{language: binary, source: binary, at: [term]}
+  @type t :: %{
+          title: binary,
+          sections: [%{heading: binary, rows: [row]}],
+          plots: [map],
+          code: code | nil,
+          problem: binary | nil
+        }
 
   @spec for(binary, module, map) :: t
   def for(kind, module, config) do
-    if Kind.has?(module, :editor, 1) and Kind.check(module, config) == :ok do
-      Map.merge(%{title: kind, sections: [], plots: []}, module.editor(config))
-    else
-      %{title: kind, sections: [%{heading: "config", rows: plain(config)}], plots: []}
+    blank = %{title: kind, sections: [], plots: [], code: nil, problem: nil}
+    plain = %{blank | sections: [%{heading: "config", rows: plain(config)}]}
+
+    cond do
+      Kind.has?(module, :editor, 1) and Kind.check(module, config) == :ok ->
+        Map.merge(blank, module.editor(config))
+
+      Kind.has?(module, :language, 0) and is_binary(config["source"]) ->
+        code = %{language: module.language(), source: config["source"], at: ["source"]}
+        %{plain | code: code, problem: problem(module, config)}
+
+      true ->
+        plain
+    end
+  end
+
+  defp problem(module, config) do
+    case Kind.check(module, config) do
+      :ok -> nil
+      {:error, message} -> message
     end
   end
 
   @doc "Whether boxes of this kind open into an editor of their own."
-  def own?(module), do: Kind.has?(module, :editor, 1)
+  def own?(module), do: Kind.has?(module, :editor, 1) or Kind.has?(module, :language, 0)
 
   defp plain(config) do
     rows =

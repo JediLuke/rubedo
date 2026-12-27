@@ -139,6 +139,9 @@ defmodule Rubedo.Kinds.JavaScript do
   This is not a sandbox.
   """
   @behaviour Rubedo.Core.Kind
+
+  @impl true
+  def language, do: "javascript"
   alias Rubedo.Kinds.{Body, Script}
 
   @impl true
@@ -168,6 +171,9 @@ defmodule Rubedo.Kinds.Python do
   See `Rubedo.Kinds.Script`. This is not a sandbox.
   """
   @behaviour Rubedo.Core.Kind
+
+  @impl true
+  def language, do: "python"
   alias Rubedo.Kinds.{Body, Script}
 
   @impl true

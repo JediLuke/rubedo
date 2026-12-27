@@ -41,6 +41,12 @@ defmodule Rubedo.Runtime.Workspace do
   def bar_height, do: @bar_h
   def panel_width, do: @panel_w
   def row_height, do: @row_h
+
+  @code_line_h 18
+
+  @doc "Where the source on a code box's page begins, below `rows` rows of config."
+  def code_top(rows), do: @bar_h + 56 + rows * @row_h + 44
+  def code_line_height, do: @code_line_h
   def palette_width, do: @palette_w
 
   def start_link(opts), do: GenServer.start_link(__MODULE__, opts, name: __MODULE__)
@@ -489,7 +495,7 @@ defmodule Rubedo.Runtime.Workspace do
           state
 
         state.opened != nil ->
-          row_click(state, page_rows(state), 40, @bar_h + 56, point)
+          page_click(state, point)
 
         panel(state) != nil and x >= w - @panel_w ->
           row_click(state, panel(state).rows, w - @panel_w, @bar_h + 8, point)
@@ -1158,19 +1164,65 @@ defmodule Rubedo.Runtime.Workspace do
   end
 
   # the rows of a box's own editor, open over the canvas
-  defp page_rows(%{opened: id} = state) do
+  # On a code box's page the source is not a row: it is set out below them.
+  defp page_parts(%{opened: id} = state) do
     %Graph{nodes: %{^id => node}} = graph(state)
     {:kind, module} = Library.resolve(state.library, node.kind)
-    editor_rows(id, Editor.for(node.kind, module, node.config))
+    editor = Editor.for(node.kind, module, node.config)
+    rows = editor_rows(id, editor)
+
+    case editor.code do
+      nil -> {editor, rows}
+      %{at: at} -> {editor, Enum.reject(rows, &match?(%{target: {:config, _, ^at, _}}, &1))}
+    end
   end
 
   defp page(%{opened: nil}), do: nil
 
   defp page(%{opened: id} = state) do
-    %Graph{nodes: %{^id => node}} = graph(state)
-    {:kind, module} = Library.resolve(state.library, node.kind)
-    editor = Editor.for(node.kind, module, node.config)
-    %{box: id, title: editor.title, rows: editor_rows(id, editor), plots: editor.plots}
+    {editor, rows} = page_parts(state)
+
+    code =
+      case editor.code do
+        nil -> nil
+        %{language: language, source: source} -> %{language: language, text: source}
+      end
+
+    %{
+      box: id,
+      title: editor.title,
+      rows: rows,
+      plots: editor.plots,
+      code: code,
+      problem: editor.problem
+    }
+  end
+
+  # a click on the source opens it in the field; anywhere else is a row's
+  defp page_click(%{opened: id} = state, {_x, y} = point) do
+    {editor, rows} = page_parts(state)
+
+    case editor.code do
+      %{source: source, at: at} ->
+        top = code_top(length(rows))
+        bottom = top + length(String.split(source, "\n")) * @code_line_h
+
+        if y >= top - @code_line_h and y <= bottom + @code_line_h do
+          field = %{
+            target: {:config, id, at, :code},
+            label: "source",
+            text: source,
+            caret: String.length(source)
+          }
+
+          %{state | field: field}
+        else
+          row_click(state, rows, 40, @bar_h + 56, point)
+        end
+
+      nil ->
+        row_click(state, rows, 40, @bar_h + 56, point)
+    end
   end
 
   defp snapshot(state) do

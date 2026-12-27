@@ -160,6 +160,20 @@ defmodule Rubedo.TestHelpers.Window do
     end)
   end
 
+  @doc "The source on a code box's page: `%{label:, text:, problem:}`, or nil."
+  def code, do: drawn(:rubedo_code)
+
+  @doc "Click the source on a code box's page, replace it with `text`, and keep it."
+  def set_code(text) do
+    %{bounds: %{x: x, y: y}} = Semantic.node(:code)
+    click({x + 200, y + 8})
+    %{text: old} = await(fn -> field() end)
+    for _ <- 1..String.length(old)//1, do: key(:key_backspace)
+    type(text)
+    key(:key_enter, [:ctrl])
+    await(fn -> field() == nil end)
+  end
+
   @doc "The text being typed: `%{label:, text:, caret:}`, or nil."
   def field, do: drawn(:rubedo_field)
 

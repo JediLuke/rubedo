@@ -91,6 +91,13 @@ defmodule Rubedo.Core.Kind do
   """
   @callback editor(config) :: map
 
+  @doc """
+  For kinds whose config holds a program, as text under `source`: the name
+  of the language it is written in. A box of such a kind opens onto its
+  source.
+  """
+  @callback language() :: binary
+
   @optional_callbacks handle: 3,
                       handle_timer: 2,
                       breaker?: 1,
@@ -98,7 +105,8 @@ defmodule Rubedo.Core.Kind do
                       effect: 1,
                       migrate: 3,
                       verdict: 1,
-                      editor: 1
+                      editor: 1,
+                      language: 0
 
   @doc "The name of the port a declared failure leaves on."
   def fail_port, do: "fail"

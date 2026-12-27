@@ -22,6 +22,9 @@ defmodule Rubedo.Kinds.Gleam do
   """
   @behaviour Rubedo.Core.Kind
 
+  @impl true
+  def language, do: "gleam"
+
   alias Rubedo.Kinds.Body
 
   @impl true

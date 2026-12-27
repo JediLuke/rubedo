@@ -9,8 +9,9 @@ messages between them. Written in Elixir, drawn with the
 
 The gif is a real session, played with a real pointer and real keys: the
 graph is run, a box is opened while it runs, a fuzzy controller is wired onto
-the end without stopping anything, its editor is opened, and then the program
-is walked one message at a time.
+the end without stopping anything, its editor is opened, a box of Elixir is
+added and opened onto its source, and then the program is walked one message
+at a time.
 
 > "To make it come alive it must have 'blood', it must have what the
 > alchemists called the rubedo, the 'redness' of life." — Carl Jung
@@ -56,7 +57,8 @@ and a box of these kinds opens into its own editor instead of a graph:
 **Seven languages in one graph.** A code box can be written in Elixir,
 Erlang, LFE or Gleam, compiled into the running VM, or in JavaScript, Python
 or WebAssembly, run in a worker beside it. They all look the same from the
-outside: ports in, ports out.
+outside: ports in, ports out. Double-click one and it opens onto its source,
+with whatever the language says is wrong with it written underneath.
 
 **Typed where it helps.** Ports can say what they carry (`number`, `text`,
 `list`, ...). A wire between ports that cannot agree is marked before the
@@ -125,8 +127,9 @@ one. A box whose language is missing says so on the box.
 This is version 0.1: everything above works and is tested, and a good deal
 is still rough.
 
-- Text is entered in a plain one-line field. It is enough to change a
-  formula or a line of source, not to write a program in.
+- Text is entered in a plain field with no selection, search or
+  highlighting. A code box's page is a good place to read its source and
+  change a few lines, not yet to write a program in.
 - Running fused, and placing boxes on other nodes, are options of the API
   and not yet offered in the window.
 - `rules` recomputes after each change and sends the difference. It is not

@@ -103,9 +103,16 @@ defmodule Rubedo.Semantic do
     top = Workspace.bar_height() + 56
 
     [
-      %{id: :page, role: :page, label: page.title, box: page.box, plots: page.plots}
+      %{
+        id: :page,
+        role: :page,
+        label: page.title,
+        box: page.box,
+        plots: page.plots,
+        problem: page.problem
+      }
       | rows(rows, 40, top, 640)
-    ]
+    ] ++ code(page, length(rows))
   end
 
   defp rows(%{panel: %{rows: rows}, size: {w, _h}}) do
@@ -113,6 +120,29 @@ defmodule Rubedo.Semantic do
   end
 
   defp rows(_snapshot), do: []
+
+  # the source of a code box, set out below the rows of its page
+  defp code(%{code: nil}, _rows), do: []
+
+  defp code(%{code: %{language: language, text: text}, problem: problem}, rows) do
+    lines = length(String.split(text, "\n"))
+
+    [
+      %{
+        id: :code,
+        role: :code,
+        label: language,
+        text: text,
+        problem: problem,
+        bounds: %{
+          x: 40,
+          y: Workspace.code_top(rows),
+          w: 1000,
+          h: lines * Workspace.code_line_height()
+        }
+      }
+    ]
+  end
 
   defp rows(rows, left, top, width) do
     h = Workspace.row_height()

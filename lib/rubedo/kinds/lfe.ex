@@ -13,6 +13,9 @@ defmodule Rubedo.Kinds.Lfe do
   """
   @behaviour Rubedo.Core.Kind
 
+  @impl true
+  def language, do: "lfe"
+
   alias Rubedo.Kinds.Body
 
   @impl true

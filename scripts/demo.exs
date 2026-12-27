@@ -18,6 +18,11 @@ defmodule Tour do
   def xdo(args), do: {_, 0} = System.cmd("xdotool", Enum.map(args, &to_string/1))
 
   def focus do
+    # the window is on the screen a moment after the workspace has it
+    await("the window is not on the screen", fn ->
+      match?({_, 0}, System.cmd("xdotool", ["search", "--name", "^Rubedo$"]))
+    end)
+
     {out, 0} = System.cmd("xdotool", ["search", "--name", "^Rubedo$"])
     [window | _] = String.split(out)
     xdo(["windowfocus", window])
@@ -180,7 +185,18 @@ defmodule Tour do
     key("Escape")
     pause(600)
 
-    # 5. stop, then walk it one message at a time
+    # 5. and a box of code opens onto its source
+    code = add("elixir")
+    drag(title(code), {200, 300})
+    drag(port("tick", :out, "out"), port(code, :in, "in"))
+    pause(1_200)
+    double_click(title(code))
+    await("the source did not open", fn -> Semantic.node(:code) != nil end)
+    pause(3_000)
+    key("Escape")
+    pause(600)
+
+    # 6. stop, then walk it one message at a time
     key("space")
     await("the run did not stop", fn -> not running?() end)
     pause(500)

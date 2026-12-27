@@ -13,6 +13,9 @@ defmodule Rubedo.Kinds.Erlang do
   """
   @behaviour Rubedo.Core.Kind
 
+  @impl true
+  def language, do: "erlang"
+
   alias Rubedo.Kinds.Body
 
   @impl true

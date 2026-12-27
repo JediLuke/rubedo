@@ -26,6 +26,8 @@ defmodule Rubedo.GUI.RootScene do
 
   @font_size 14
   @small 12
+  # the width of a letter at @font_size
+  @letter_w 8.4
 
   @impl Scenic.Scene
   def init(scene, _args, _opts) do
@@ -267,6 +269,60 @@ defmodule Rubedo.GUI.RootScene do
     )
     |> rows(rows, 640)
     |> plots(page.plots, w - 420, top + 56)
+    |> code(Enum.find(described, &(&1.id == :code)), w)
+  end
+
+  # The source of a code box: every line of it, numbered, and under it what
+  # the language says is wrong with it.
+  defp code(graph, nil, _w), do: graph
+
+  defp code(graph, %{label: language, text: source, problem: problem, bounds: bounds} = node, w) do
+    %{x: x, y: y, h: h} = bounds
+    line_h = Workspace.code_line_height()
+    lines = String.split(source, "\n")
+
+    graph =
+      graph
+      |> text("source  (#{language})   click to edit",
+        translate: {x + 10, y - 16},
+        fill: Theme.color(:crumb_here),
+        font_size: @small
+      )
+      |> rrect({w - 2 * x, h + 16, 4},
+        translate: {x, y - 4},
+        fill: Theme.color(:box),
+        stroke: {1, Theme.color(:box_border)},
+        id: :rubedo_code,
+        semantic: Map.take(node, [:label, :text, :problem])
+      )
+
+    graph =
+      lines
+      |> Enum.with_index(1)
+      |> Enum.reduce(graph, fn {line, n}, g ->
+        at = y + (n - 1) * line_h + 14
+
+        g
+        |> text("#{n}",
+          translate: {x + 34, at},
+          fill: Theme.color(:dim),
+          font_size: @small,
+          text_align: :right
+        )
+        |> source_line(line, {x + 50, at})
+      end)
+
+    case problem do
+      nil ->
+        graph
+
+      message ->
+        text(graph, clip(message, w - 2 * x, 7.3),
+          translate: {x + 10, y + h + 34},
+          fill: Theme.color(:box_problem),
+          font_size: @small
+        )
+    end
   end
 
   # A plot is a set of named shapes over a range: each shape a list of
@@ -369,12 +425,20 @@ defmodule Rubedo.GUI.RootScene do
     lines
     |> Enum.with_index()
     |> Enum.reduce(graph, fn {line, n}, g ->
-      text(g, line, translate: {x + 12, y + 46 + n * 18}, fill: Theme.color(:text))
+      source_line(g, line, {x + 12, y + 46 + n * 18})
     end)
     |> rect({2, 16},
-      translate: {x + 12 + caret_col * 8.4, y + 33 + caret_line * 18},
+      translate: {x + 12 + caret_col * @letter_w, y + 33 + caret_line * 18},
       fill: Theme.color(:box_selected)
     )
+  end
+
+  # A line of source. The spaces it begins with are not drawn as text, which
+  # would drop them; the rest is moved along by as many letters instead.
+  defp source_line(graph, line, {x, y}) do
+    rest = String.trim_leading(line, " ")
+    indent = String.length(line) - String.length(rest)
+    text(graph, rest, translate: {x + indent * @letter_w, y}, fill: Theme.color(:text))
   end
 
   # ── wires and boxes ─────────────────────────────────────────────────────

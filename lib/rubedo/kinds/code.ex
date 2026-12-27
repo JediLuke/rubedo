@@ -22,6 +22,9 @@ defmodule Rubedo.Kinds.Code do
   @behaviour Rubedo.Core.Kind
 
   @impl true
+  def language, do: "elixir"
+
+  @impl true
   def ports(config) do
     types = Map.get(config, "types", %{})
     port = fn name -> %{name: name, type: Map.get(types, name, "any")} end
