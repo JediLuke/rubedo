@@ -1,0 +1,6 @@
+#!/usr/bin/env bash
+# Run the unit and runtime tests. They never open a window.
+set -euo pipefail
+cd "$(dirname "$0")/.."
+export PATH="$HOME/.asdf/shims:$HOME/.asdf/bin:$PATH"
+exec mix test "$@"

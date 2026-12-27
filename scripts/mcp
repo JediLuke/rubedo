@@ -1,0 +1,12 @@
+#!/usr/bin/env bash
+# Start Rubedo as a Model Context Protocol server on standard input and output.
+#   scripts/mcp [project-folder]
+# RUBEDO_WINDOW=1 also opens the window, to watch what the other program does.
+set -euo pipefail
+cd "$(dirname "$0")/.."
+export PATH="$HOME/.asdf/shims:$HOME/.asdf/bin:$PATH"
+export RUBEDO_MCP=1
+if [ $# -gt 0 ]; then export RUBEDO_PROJECT="$1"; fi
+# standard output carries the protocol and nothing else
+mix compile >&2
+exec mix run --no-compile --no-halt -e 'Rubedo.MCP.Stdio.run(); System.halt(0)'

@@ -1,0 +1,14 @@
+/_build/
+/cover/
+/deps/
+/doc/
+/.fetch
+erl_crash.dump
+*.ez
+/tmp/
+/test/spex/screenshots/
+spex_failures.jsonl
+
+# research notes and reports: kept out of the repository for now
+/research_notes/
+/reports/
