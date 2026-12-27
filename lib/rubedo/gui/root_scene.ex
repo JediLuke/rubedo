@@ -527,10 +527,10 @@ defmodule Rubedo.GUI.RootScene do
   defp ports(graph, ports, side) do
     r = View.port_radius()
 
-    Enum.reduce(ports, graph, fn %{name: name, type: type, at: {x, y}}, g ->
+    Enum.reduce(ports, graph, fn %{name: name, at: {x, y}} = port, g ->
       color = if name == Kind.fail_port(), do: Theme.color(:port_fail), else: Theme.color(:port)
       {dx, align} = if side == :in, do: {r + 5, :left}, else: {-(r + 5), :right}
-      label = if type == "any" or name == Kind.fail_port(), do: name, else: "#{name}: #{type}"
+      label = View.port_label(port)
 
       g
       |> circle(r, translate: {x, y}, fill: Theme.color(:bg), stroke: {2, color})

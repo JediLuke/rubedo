@@ -1,0 +1,29 @@
+#!/usr/bin/env bash
+# Record the tour (scripts/demo.exs) and make the gif at the top of the README.
+#
+#   scripts/make_readme_gif              -> assets/demo.gif
+#   scripts/make_readme_gif out.gif      -> somewhere else
+#
+# Plays on a private virtual display (scripts/xvfb), so nothing appears on
+# your desktop. Needs Xvfb, xdotool and ffmpeg.
+set -euo pipefail
+cd "$(dirname "$0")/.."
+export PATH="$HOME/.asdf/shims:$HOME/.asdf/bin:$PATH"
+
+OUT="${1:-assets/demo.gif}"
+export RUBEDO_DISPLAY="${RUBEDO_DISPLAY:-:79}"
+WORK="$(mktemp -d)"
+
+scripts/xvfb up
+trap 'scripts/xvfb down' EXIT
+
+mix compile
+DISPLAY="$RUBEDO_DISPLAY" WAYLAND_DISPLAY= RUBEDO_DEMO_RECORD="$WORK/tour.mkv" \
+  mix run --no-compile scripts/demo.exs
+
+# one palette for the whole gif, and no dithering: the picture is flat colour
+ffmpeg -loglevel error -y -i "$WORK/tour.mkv" \
+  -vf "fps=${GIF_FPS:-10},scale=${GIF_WIDTH:-1280}:-1:flags=lanczos,split[a][b];[a]palettegen=max_colors=64:stats_mode=diff[p];[b][p]paletteuse=dither=none:diff_mode=rectangle" \
+  "$OUT"
+
+echo "wrote $OUT ($(du -h "$OUT" | cut -f1)); the recording is in $WORK"

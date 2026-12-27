@@ -18,6 +18,9 @@ defmodule Rubedo.Core.View do
   @row_h 22
   @pad 8
   @port_r 6
+  # a letter of a port's label, and the least room between two labels on a row
+  @letter_w 7.3
+  @label_gap 14
 
   @type point :: {number, number}
 
@@ -138,6 +141,7 @@ defmodule Rubedo.Core.View do
 
     rows = max(max(length(ins), length(outs)), 1)
     h = @title_h + rows * @row_h + @pad
+    w = width(ins, outs)
 
     %{
       id: id,
@@ -147,11 +151,35 @@ defmodule Rubedo.Core.View do
       problem: problem,
       x: x,
       y: y,
-      w: @box_w,
+      w: w,
       h: h,
       ins: ports(ins, x, y),
-      outs: ports(outs, x + @box_w, y)
+      outs: ports(outs, x + w, y)
     }
+  end
+
+  @doc "What is written beside a port: its name, and its type when it has one."
+  @spec port_label(%{name: binary, type: binary}) :: binary
+  def port_label(%{name: name, type: type}) do
+    if type == "any" or name == Kind.fail_port(), do: name, else: "#{name}: #{type}"
+  end
+
+  # wide enough that the labels of an input and the output on the same row
+  # do not run into each other
+  defp width(ins, outs) do
+    longest = fn ports, row ->
+      case Enum.at(ports, row) do
+        nil -> 0
+        port -> String.length(port_label(port))
+      end
+    end
+
+    rows = max(length(ins), length(outs))
+
+    Enum.reduce(0..(rows - 1)//1, @box_w, fn row, widest ->
+      letters = longest.(ins, row) + longest.(outs, row)
+      max(widest, ceil(letters * @letter_w) + 2 * (@port_r + 5) + @label_gap)
+    end)
   end
 
   defp ports(specs, x, y) do

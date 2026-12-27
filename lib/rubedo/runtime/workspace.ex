@@ -396,6 +396,7 @@ defmodule Rubedo.Runtime.Workspace do
   # A change to the library: remembered for undo, and carried into the run.
   defp edit(state, change) do
     before = {state.library, state.layouts}
+    state = settle(state)
 
     case change.(state.library) do
       {:ok, library} ->
@@ -407,6 +408,14 @@ defmodule Rubedo.Runtime.Workspace do
       {:error, %Diagnostic{message: message} = problem} ->
         {{:error, problem}, %{state | notice: message}}
     end
+  end
+
+  # A change leaves the boxes on show where they are. Without this a box
+  # nobody has moved is placed afresh from the wiring, and jumps when a wire
+  # is added somewhere else.
+  defp settle(state) do
+    shown = graph(state)
+    %{state | layouts: Map.put(state.layouts, shown.name, Layout.place(shown, layout(state)))}
   end
 
   defp edited(state, library, before) do
